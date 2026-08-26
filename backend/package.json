@@ -17,7 +17,8 @@
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mssql": "^12.1.1"
+    "mssql": "^12.1.1",
+    "nvm": "^0.0.4"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

@@ -4,9 +4,9 @@ import { evaluateFacts, type EvaluatedDiagnosis } from '../core/inferenceEngine'
 import { rules } from '../core/rules';
 
 export interface DiagnosisOption {
-  diseaseCode: string;        // usamos el id de la regla (R01, R02, ...)
-  diseaseName: string;        // nombre de la enfermedad (conclusión)
-  probability: number;        // 0–100
+  diseaseCode: string;
+  diseaseName: string;
+  probability: number;
   ruleCode: string;
   recommendations: string[];
   priority: number;
@@ -33,10 +33,6 @@ export interface ConsultationDetail {
   facts: Record<string, boolean | number | null>;
 }
 
-/**
- * Convierte las evaluaciones del motor en opciones ordenadas por probabilidad
- * sin recortar aún a TOP 3.
- */
 function evaluationsToOptions(evals: EvaluatedDiagnosis[]): DiagnosisOption[] {
   const sorted = [...evals].sort((a, b) => b.probability - a.probability);
 
@@ -51,41 +47,42 @@ function evaluationsToOptions(evals: EvaluatedDiagnosis[]): DiagnosisOption[] {
 }
 
 /**
- * Asegura que siempre existan al menos 3 diagnósticos:
- * - Mantiene el orden de los ya calculados (principal primero).
- * - Rellena con diagnósticos diferenciales tomados del árbol (rules)
- *   aunque no hayan matcheado directamente, con probabilidad baja.
+ * Garantiza que siempre haya al menos 3 opciones (principal + 2 diferenciales)
+ * repartiendo porcentajes para sumar 100.
  */
-function ensureAtLeastThree(options: DiagnosisOption[]): DiagnosisOption[] {
-  // Siempre trabajamos con copia ordenada por probabilidad desc
-  let sorted = [...options].sort((a, b) => b.probability - a.probability);
+function ensureAtLeastThree(
+  base: DiagnosisOption[]
+): DiagnosisOption[] {
+  let sorted = [...base].sort((a, b) => b.probability - a.probability);
 
-  const usedIds = new Set(sorted.map((o) => o.diseaseCode));
-  const candidates = rules
-    .filter((r) => !usedIds.has(r.id))
-    .sort((a, b) => a.priority - b.priority); // primero las más críticas
-
-  // Caso 1: ya tengo 3 o más diagnósticos "reales"
+  // Si ya hay 3 o más, normalizamos a 100 y listo
   if (sorted.length >= 3) {
-    const top3 = sorted.slice(0, 3);
-    const sum = top3.reduce((acc, o) => acc + o.probability, 0);
-
-    if (sum > 0) {
-      top3.forEach((o) => {
-        o.probability = parseFloat(((o.probability * 100) / sum).toFixed(2));
-      });
-    }
-
-    return top3;
+    const total = sorted.reduce((acc, o) => acc + o.probability, 0) || 1;
+    sorted = sorted.map((o) => ({
+      ...o,
+      probability: parseFloat(((o.probability / total) * 100).toFixed(2)),
+    }));
+    return sorted;
   }
 
-  // Caso 2: tengo exactamente 2 diagnósticos "reales"
+  const candidates = rules
+    .map((r) => ({
+      diseaseCode: r.id,
+      diseaseName: r.conclusion,
+      probability: 0,
+      ruleCode: r.id,
+      recommendations: r.recommendations,
+      priority: r.priority,
+    }))
+    .filter((r) => !sorted.some((o) => o.diseaseCode === r.diseaseCode))
+    .sort((a, b) => a.priority - b.priority);
+
+  // Caso 2: exactamente 2
   if (sorted.length === 2) {
     let p1 = sorted[0].probability;
     let p2 = sorted[1].probability;
     let total = p1 + p2;
 
-    // No queremos que se coman el 100%, dejamos al menos 10% al diferencial
     const maxTotal = 90;
     if (total > maxTotal) {
       const factor = maxTotal / total;
@@ -96,28 +93,28 @@ function ensureAtLeastThree(options: DiagnosisOption[]): DiagnosisOption[] {
       total = p1 + p2;
     }
 
-    const remaining = parseFloat((100 - total).toFixed(2));
+    const remaining = 100 - total;
+    const p3 = parseFloat(remaining.toFixed(2));
 
     if (candidates[0]) {
-      const r = candidates[0];
+      const r3 = candidates[0];
       sorted.push({
-        diseaseCode: r.id,
-        diseaseName: r.conclusion,
-        probability: remaining,
-        ruleCode: r.id,
-        recommendations: r.recommendations,
-        priority: r.priority,
+        diseaseCode: r3.diseaseCode,
+        diseaseName: r3.diseaseName,
+        probability: p3,
+        ruleCode: r3.ruleCode,
+        recommendations: r3.recommendations,
+        priority: r3.priority,
       });
     }
 
     return sorted.sort((a, b) => b.probability - a.probability);
   }
 
-  // Caso 3: solo 1 diagnóstico "real"
+  // Caso 3: solo 1 diagnóstico
   if (sorted.length === 1) {
     let p1 = sorted[0].probability;
 
-    // Lo acotamos: ni tan dios (100) ni tan inseguro
     if (p1 > 90) p1 = 90;
     if (p1 < 60) p1 = 60;
 
@@ -130,10 +127,10 @@ function ensureAtLeastThree(options: DiagnosisOption[]): DiagnosisOption[] {
     if (candidates[0]) {
       const r2 = candidates[0];
       sorted.push({
-        diseaseCode: r2.id,
-        diseaseName: r2.conclusion,
+        diseaseCode: r2.diseaseCode,
+        diseaseName: r2.diseaseName,
         probability: p2,
-        ruleCode: r2.id,
+        ruleCode: r2.ruleCode,
         recommendations: r2.recommendations,
         priority: r2.priority,
       });
@@ -142,10 +139,10 @@ function ensureAtLeastThree(options: DiagnosisOption[]): DiagnosisOption[] {
     if (candidates[1]) {
       const r3 = candidates[1];
       sorted.push({
-        diseaseCode: r3.id,
-        diseaseName: r3.conclusion,
+        diseaseCode: r3.diseaseCode,
+        diseaseName: r3.diseaseName,
         probability: p3,
-        ruleCode: r3.id,
+        ruleCode: r3.ruleCode,
         recommendations: r3.recommendations,
         priority: r3.priority,
       });
@@ -154,36 +151,41 @@ function ensureAtLeastThree(options: DiagnosisOption[]): DiagnosisOption[] {
     return sorted.sort((a, b) => b.probability - a.probability);
   }
 
-  // Caso 4: ni siquiera hay diagnósticos (debería manejarse antes con ND)
-  // Repartimos 100% entre 3 reglas genéricas solo para no romper el front
-  const fallbacks = candidates.slice(0, 3);
-  const base = 100 / Math.max(fallbacks.length, 1);
+  // Caso extremo: ninguna regla matchea -> inventamos “sin diagnóstico concluyente”
+  if (sorted.length === 0) {
+    const ndRule = rules[0];
+    return [
+      {
+        diseaseCode: 'ND',
+        diseaseName: 'Sin diagnóstico concluyente',
+        probability: 100,
+        ruleCode: 'ND',
+        recommendations: [
+          'No se encontró un diagnóstico específico con los datos ingresados.',
+          'Reevaluar la sintomatología y complementar con examen clínico.',
+        ],
+        priority: 4,
+      },
+    ];
+  }
 
-  return fallbacks.map((r) => ({
-    diseaseCode: r.id,
-    diseaseName: r.conclusion,
-    probability: parseFloat(base.toFixed(2)),
-    ruleCode: r.id,
-    recommendations: r.recommendations,
-    priority: r.priority,
-  }));
+  return sorted;
 }
 
-
 /**
- * Ejecuta diagnóstico, guarda Consultation, FactRecord y DiagnosisResult,
- * y retorna las 3 enfermedades más probables (principal + 2 diferenciales).
+ * Ejecuta diagnóstico, guarda en BD (Consultation, FactRecord, DiagnosisResult)
+ * y retorna TOP 3.
  */
 export async function runDiagnosisAndPersist(
   facts: Facts,
-  userId: number   // viene del token (UserAccount.UserId)
+  userId: number
 ): Promise<DiagnosisResponse> {
   const pool = await getPool();
   const transaction = new sql.Transaction(pool);
   await transaction.begin();
 
   try {
-    // 1) Crear consulta (UserId INT con FK a UserAccount)
+    // 1) Consulta
     const insertConsultation = new sql.Request(transaction);
     insertConsultation.input('UserId', sql.Int, userId);
 
@@ -195,7 +197,7 @@ export async function runDiagnosisAndPersist(
 
     const consultationId: number = inserted.recordset[0].ConsultationId;
 
-    // 2) Guardar hechos en FactRecord
+    // 2) Guardar hechos
     for (const [key, value] of Object.entries(facts) as [keyof Facts, any][]) {
       if (value === null || value === undefined) continue;
 
@@ -222,10 +224,9 @@ export async function runDiagnosisAndPersist(
       `);
     }
 
-    // 3) Evaluar reglas del árbol
+    // 3) Motor de inferencia
     let evals = evaluateFacts(facts);
 
-    // Si ninguna regla matchea, generamos un diagnóstico genérico ND
     if (evals.length === 0) {
       evals = [
         {
@@ -245,10 +246,7 @@ export async function runDiagnosisAndPersist(
       ];
     }
 
-    // Opciones basadas en las reglas que sí matchearon
     let options = evaluationsToOptions(evals);
-
-    // Garantizar mínimo 3 posibilidades (principal + 2 más)
     options = ensureAtLeastThree(options);
 
     // 4) Guardar DiagnosisResult (TOP 3)
@@ -299,7 +297,7 @@ export async function runDiagnosisAndPersist(
 }
 
 /**
- * Historial de consultas por usuario (lista).
+ * Historial por usuario (lista).
  */
 export async function getHistoryByUser(
   userId: number
@@ -331,15 +329,14 @@ export async function getHistoryByUser(
     primaryDiseaseName: row.PrimaryDiseaseName ?? null,
     primaryProbability:
       row.PrimaryProbability !== null &&
-        row.PrimaryProbability !== undefined
+      row.PrimaryProbability !== undefined
         ? Number(row.PrimaryProbability)
         : null,
   }));
 }
 
 /**
- * Detalle de una consulta: metadata + TOP 3 diagnósticos + facts.
- * Se garantiza que la consulta pertenezca al usuario autenticado.
+ * Detalle de una consulta (TOP 3 + facts), validando que sea del usuario.
  */
 export async function getHistoryDetail(
   consultationId: number,
@@ -363,13 +360,11 @@ export async function getHistoryDetail(
 
   const consultation = consultationResult.recordset[0];
 
-  // Verificamos que la consulta pertenezca al usuario autenticado
   if (Number(consultation.UserId) !== userId) {
-    // Devolvemos null para que la capa de rutas responda 404
     return null;
   }
 
-  // 2) Resultados de diagnóstico
+  // 2) Diagnósticos
   const diagResult = await pool
     .request()
     .input('ConsultationId', sql.Int, consultationId)
@@ -399,7 +394,7 @@ export async function getHistoryDetail(
     };
   });
 
-  // 3) Hechos (facts)
+  // 3) Facts
   const factsResult = await pool
     .request()
     .input('ConsultationId', sql.Int, consultationId)

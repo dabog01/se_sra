@@ -13,9 +13,6 @@ export interface LoginResult {
   user: AuthUser;
 }
 
-/**
- * Autentica al usuario contra la tabla UserAccount y genera un JWT.
- */
 export async function loginUser(
   username: string,
   password: string
@@ -36,10 +33,9 @@ export async function loginUser(
   }
 
   const row = result.recordset[0];
-
   const passwordHash = row.PasswordHash as string;
-  const valid = await bcrypt.compare(password, passwordHash);
 
+  const valid = await bcrypt.compare(password, passwordHash);
   if (!valid) {
     return null;
   }
