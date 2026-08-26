@@ -1,0 +1,328 @@
+/* Layout general */
+
+.dashboard-container {
+  min-height: 100vh;
+  background: #f3f4f6;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+
+.dashboard-header {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.75rem 2rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.dashboard-title h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.dashboard-title p {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.highlight-name {
+  font-weight: 600;
+  color: #111827;
+}
+
+.logout-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.55rem 1.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+  transition: all 0.15s ease;
+}
+
+.logout-btn:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+/* Grid principal */
+
+.dashboard-main {
+  max-width: 1200px;
+  margin: 0 auto 2.5rem;
+  padding: 0 2rem 2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem;
+  align-items: flex-start;
+}
+
+/* Tarjetas */
+
+.dashboard-card {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 1.75rem 1.85rem 1.6rem;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.dashboard-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.card-description {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+/* Acciones principales */
+
+.actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.primary-action-btn,
+.secondary-action-btn {
+  border-radius: 999px;
+  border: none;
+  padding: 0.65rem 1.6rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.primary-action-btn {
+  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  color: #ffffff;
+  box-shadow: 0 12px 24px rgba(59, 130, 246, 0.35);
+}
+
+.primary-action-btn:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+.secondary-action-btn {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.secondary-action-btn:hover {
+  background: #d1d5db;
+}
+
+/* Caja de ayuda */
+
+.helper-box {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+}
+
+.helper-box h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.helper-box p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+
+/* Stats de enfermedades */
+
+.disease-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.stat-item {
+  padding: 0.6rem 0.7rem;
+  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.stat-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.stat-badge {
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.stat-badge--severity {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+/* Lista de enfermedades */
+
+.disease-list-header {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.disease-list-header span:first-child {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.disease-list-subtitle {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.disease-summary-list {
+  list-style: none;
+  margin: 0.75rem 0 0.6rem;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.disease-summary-item {
+  padding: 0.6rem 0.4rem 0.6rem 0;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.disease-summary-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.disease-code {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #4f46e5;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #eef2ff;
+}
+
+.disease-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.disease-summary-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.severity-pill {
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Colores por severidad */
+
+.severity-pill--Crítico {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.severity-pill--Grave {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.severity-pill--Moderado {
+  background: #ecfdf3;
+  color: #15803d;
+}
+
+.severity-pill--Leve {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.disease-description {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #4b5563;
+}
+
+.small-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+/* Responsivo */
+
+@media (max-width: 960px) {
+  .dashboard-header {
+    padding-inline: 1.25rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dashboard-main {
+    padding-inline: 1.25rem;
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .disease-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
