@@ -7,11 +7,11 @@
 
 ## 🌟 Descripción del Proyecto
 
-El **Sistema Experto SRA** (Sistema de Razonamiento Automatizado) es una aplicación web integral diseñada para realizar diagnósticos basados en reglas. Emplea un motor de inferencia alojado en el backend que evalúa síntomas utilizando un árbol de decisiones para sugerir diagnósticos médicos o técnicos precisos.
+El **Sistema Experto SRA** (Sistema de Razonamiento Automatizado) es una aplicación web integral diseñada para realizar diagnósticos basados en reglas. Emplea un motor de inferencia alojado en el backend que evalúa síntomas utilizando un árbol de decisiones para sugerir diagnósticos probables.
 
 ## 🛠️ Tecnologías Usadas
 
-Este proyecto está construido bajo una arquitectura cliente-servidor robusta y moderna:
+Este proyecto está construido bajo una arquitectura cliente-servidor.
 
 ### Frontend
 - **React 19** + **Vite**: Para una interfaz rápida, modular y reactiva.
