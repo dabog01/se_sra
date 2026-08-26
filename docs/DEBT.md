@@ -14,6 +14,8 @@ Este documento lista las deudas técnicas y de experiencia de usuario identifica
    - Faltan *Error Boundaries* en React para capturar caídas silenciosas en el árbol de componentes sin romper toda la SPA.
 5. **Autenticación Parcial**:
    - El sistema de login JWT base está listo, pero falta implementar el refresco automático de tokens (refresh tokens) y políticas más estrictas de bloqueo de fuerza bruta (Rate Limiting).
+6. **Falta de Dockerización y CI/CD**:
+   - El proyecto aún no cuenta con `Dockerfile` ni `docker-compose.yml` para estandarizar los entornos de desarrollo y producción. Tampoco hay pipelines configurados (ej. GitHub Actions) para la integración y despliegue continuo (CI/CD), linteo automático o despliegues.
 
 ## Deuda de UX / UI 🎨
 
@@ -25,5 +27,3 @@ Este documento lista las deudas técnicas y de experiencia de usuario identifica
    - Aunque la app funciona en móviles modernos, la visualización de los diagnósticos largos se superpone parcialmente en resoluciones de ancho inferior a 320px (teléfonos antiguos).
 4. **Micro-interacciones**:
    - Faltan transiciones suaves (fades o slides) al avanzar en el árbol de preguntas, lo que hace que los saltos de interfaz se sientan algo bruscos.
-5. **Modo Oscuro (Dark Mode)**:
-   - La paleta base está definida pero no hay un switch nativo funcional para respetar la preferencia del sistema operativo (`prefers-color-scheme`).
