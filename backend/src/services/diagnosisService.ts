@@ -1,7 +1,6 @@
 import { getPool, sql } from '../config/db';
 import type { Facts } from '../domain/expertSystem';
-import { evaluateFacts, type EvaluatedDiagnosis } from '../core/inferenceEngine';
-import { rules } from '../core/rules';
+import { evaluateFacts, getRulesFromDb, type EvaluatedDiagnosis } from '../core/inferenceEngine';
 
 export interface DiagnosisOption {
   diseaseCode: string;
@@ -50,9 +49,9 @@ function evaluationsToOptions(evals: EvaluatedDiagnosis[]): DiagnosisOption[] {
  * Garantiza que siempre haya al menos 3 opciones (principal + 2 diferenciales)
  * repartiendo porcentajes para sumar 100.
  */
-function ensureAtLeastThree(
+async function ensureAtLeastThree(
   base: DiagnosisOption[]
-): DiagnosisOption[] {
+): Promise<DiagnosisOption[]> {
   let sorted = [...base].sort((a, b) => b.probability - a.probability);
 
   // Si ya hay 3 o más, normalizamos a 100 y listo
@@ -65,6 +64,7 @@ function ensureAtLeastThree(
     return sorted;
   }
 
+  const rules = await getRulesFromDb();
   const candidates = rules
     .map((r) => ({
       diseaseCode: r.id,
@@ -225,7 +225,7 @@ export async function runDiagnosisAndPersist(
     }
 
     // 3) Motor de inferencia
-    let evals = evaluateFacts(facts);
+    let evals = await evaluateFacts(facts);
 
     if (evals.length === 0) {
       evals = [
@@ -247,7 +247,7 @@ export async function runDiagnosisAndPersist(
     }
 
     let options = evaluationsToOptions(evals);
-    options = ensureAtLeastThree(options);
+    options = await ensureAtLeastThree(options);
 
     // 4) Guardar DiagnosisResult (TOP 3)
     let rankOrder = 1;
@@ -380,6 +380,7 @@ export async function getHistoryDetail(
       ORDER BY RankOrder;
     `);
 
+  const rules = await getRulesFromDb();
   const ruleMap = new Map(rules.map((r) => [r.id, r]));
 
   const options: DiagnosisOption[] = diagResult.recordset.map((row: any) => {

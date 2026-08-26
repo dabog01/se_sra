@@ -1,5 +1,5 @@
 // frontend/src/pages/DiagnosisGuided.tsx
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { apiFetch } from '../api/client';
 import './Diagnosis.css';
 import type {
@@ -7,11 +7,31 @@ import type {
   DiagnosisApiResponse,
   DiagnosisOption,
 } from '../types/expertSystem';
-import {
-  decisionTree,
-  getNextNode,
-  type DecisionNode,
-} from '../decisionTree';
+
+export interface DecisionNode {
+  question: string;
+  factKey: keyof Facts;
+  type: 'boolean' | 'temperature';
+  yesNext?: DecisionNode | 'DIAGNOSE';
+  noNext?: DecisionNode | 'DIAGNOSE';
+  threshold?: number;
+  aboveNext?: DecisionNode | 'DIAGNOSE';
+  belowNext?: DecisionNode | 'DIAGNOSE';
+}
+
+function getNextNode(
+  currentNode: DecisionNode,
+  answer: boolean | number
+): DecisionNode | 'DIAGNOSE' | null {
+  if (currentNode.type === 'temperature' && typeof answer === 'number') {
+    const threshold = currentNode.threshold ?? 38;
+    return answer >= threshold ? currentNode.aboveNext || null : currentNode.belowNext || null;
+  }
+  if (currentNode.type === 'boolean' && typeof answer === 'boolean') {
+    return answer ? currentNode.yesNext || null : currentNode.noNext || null;
+  }
+  return null;
+}
 
 type FactsKey = keyof Facts;
 type LocalFacts = Partial<Record<FactsKey, boolean | number | null>>;
@@ -47,11 +67,26 @@ function maxDepthFromNode(node: DecisionNode | null): number {
 }
 
 const DiagnosisGuided = ({ token, onNavigate }: DiagnosisGuidedProps) => {
+  const [treeLoaded, setTreeLoaded] = useState(false);
+  const [initialTree, setInitialTree] = useState<DecisionNode | null>(null);
+
   const [facts, setFacts] = useState<LocalFacts>({});
   const [trail, setTrail] = useState<StepHistory[]>([]);
-  const [currentNode, setCurrentNode] = useState<DecisionNode | null>(
-    () => decisionTree
-  );
+  const [currentNode, setCurrentNode] = useState<DecisionNode | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    apiFetch<DecisionNode>('/api/knowledge/tree', undefined, token)
+      .then(data => {
+        setInitialTree(data);
+        setCurrentNode(data);
+        setTreeLoaded(true);
+      })
+      .catch(err => {
+        console.error("Failed to fetch tree", err);
+        setError("Error al cargar el árbol de decisiones desde la base de datos.");
+      });
+  }, [token]);
   const [temperatureInput, setTemperatureInput] = useState<number | ''>('');
   const [result, setResult] = useState<DiagnosisOption[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -164,7 +199,7 @@ const DiagnosisGuided = ({ token, onNavigate }: DiagnosisGuidedProps) => {
     setFacts({});
     setResult(null);
     setError(null);
-    setCurrentNode(decisionTree);
+    setCurrentNode(initialTree);
     setTemperatureInput('');
   }
 
@@ -198,8 +233,15 @@ const DiagnosisGuided = ({ token, onNavigate }: DiagnosisGuidedProps) => {
       </header>
 
       <main className="diagnosis-main">
-        {/* Tarjeta de pregunta (carrusel) */}
-        <section className="diagnosis-card">
+        {!treeLoaded ? (
+          <div className="diagnosis-card">
+            <h2 className="question-text">Cargando base de conocimientos...</h2>
+            {error && <p className="error-text">{error}</p>}
+          </div>
+        ) : (
+          <>
+            {/* Tarjeta de pregunta (carrusel) */}
+            <section className="diagnosis-card">
           <div className="question-header">
             <span className="badge">
               {currentNode
@@ -372,6 +414,8 @@ const DiagnosisGuided = ({ token, onNavigate }: DiagnosisGuidedProps) => {
             </div>
           )}
         </section>
+        </>
+        )}
       </main>
     </div>
   );

@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import diagnosisRoutes from './routes/diagnosisRoutes';
 import authRoutes from './routes/authRoutes';
+import knowledgeRoutes from './routes/knowledgeRoutes';
 import { getPool } from './config/db';
 
 dotenv.config();
@@ -36,6 +37,7 @@ app.post('/debug/echo', (req, res) => {
 
 app.use('/api/diagnosis', diagnosisRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
 
 // 404 catch-all
 app.use((req, res) => {
