@@ -40,6 +40,44 @@ CREATE TABLE
         IsActive BIT NOT NULL DEFAULT 1
     );
 
+------------------------------------------------------------
+-- Base de Conocimientos (Knowledge Base)
+------------------------------------------------------------
+
+-- Reglas de Inferencia (Inference Rules)
+CREATE TABLE
+    InferenceRule (
+        RuleCode VARCHAR(20) PRIMARY KEY, -- R01, R02
+        Name NVARCHAR(200) NOT NULL,
+        Priority TINYINT NOT NULL,
+        MatchesFunction NVARCHAR(MAX) NOT NULL, -- Código JS de la función (f) => ...
+        Conclusion NVARCHAR(200) NOT NULL,
+        RecommendationsJson NVARCHAR(MAX) NOT NULL -- Array JSON de recomendaciones
+    );
+
+-- Árbol de Decisiones (Decision Tree Nodes)
+CREATE TABLE
+    QuestionNode (
+        NodeId INT PRIMARY KEY,
+        QuestionText NVARCHAR(500) NOT NULL,
+        FactKey VARCHAR(50) NOT NULL,
+        NodeType VARCHAR(20) NOT NULL, -- 'boolean' or 'temperature'
+        NumericThreshold FLOAT NULL,
+        
+        -- Relaciones (Árbol)
+        -- Usamos IDs o strings especiales como 'DIAGNOSE'
+        YesNextNodeId INT NULL,
+        NoNextNodeId INT NULL,
+        AboveNextNodeId INT NULL,
+        BelowNextNodeId INT NULL,
+        
+        -- Si es terminal
+        IsDiagnoseYes BIT NOT NULL DEFAULT 0,
+        IsDiagnoseNo BIT NOT NULL DEFAULT 0,
+        IsDiagnoseAbove BIT NOT NULL DEFAULT 0,
+        IsDiagnoseBelow BIT NOT NULL DEFAULT 0
+    );
+
 -- Consultas realizadas por el sistema experto
 CREATE TABLE
     Consultation (
