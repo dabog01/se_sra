@@ -1,10 +1,60 @@
 import type { Facts, Rule } from '../domain/expertSystem';
-import { rules } from './rules';
 
 export interface EvaluatedDiagnosis {
   rule: Rule;
   probability: number; // 0–100
 }
+
+let cachedRules: Rule[] | null = null;
+
+export async function getRulesFromDb(): Promise<Rule[]> {
+  if (cachedRules) return cachedRules;
+
+  const { getPool } = await import('../config/db');
+  const pool = await getPool();
+  const result = await pool.request().query('SELECT * FROM InferenceRule');
+
+  const loadedRules = result.recordset.map((row: any) => {
+    // Evaluar el string de la función
+    // El string es "(f) => ..."
+    const matchFn = eval(row.MatchesFunction);
+
+    return {
+      id: row.RuleCode,
+      name: row.Name,
+      priority: row.Priority,
+      conclusion: row.Conclusion,
+      recommendations: JSON.parse(row.RecommendationsJson),
+      matches: matchFn,
+    } as Rule;
+  });
+
+  // Para fiebre(), necesitamos proveer la función auxiliar que se usa en rules.ts original,
+  // pero espera, `matches` usa `fiebre(f)`. En `rules.ts` estaba: 
+  // const fiebre = (f: Facts) => f.fiebreAlta !== undefined && f.fiebreAlta !== null && typeof f.fiebreAlta === 'number' && f.fiebreAlta >= 38;
+  // Si las funciones guardadas en DB dicen `fiebre(f)`, al hacer `eval` aquí fallará porque `fiebre` no está en scope.
+  // ¡CORRECCIÓN!: definimos `fiebre` aquí y modificamos eval para que la vea:
+  const fiebre = (f: any) => f.fiebreAlta !== undefined && f.fiebreAlta !== null && typeof f.fiebreAlta === 'number' && f.fiebreAlta >= 38;
+
+  cachedRules = result.recordset.map((row: any) => {
+    // Para que `fiebre` esté disponible, la envolvemos.
+    const fnText = row.MatchesFunction;
+    const builder = new Function('fiebre', `return ${fnText}`);
+    const matchFn = builder(fiebre);
+
+    return {
+      id: row.RuleCode,
+      name: row.Name,
+      priority: row.Priority,
+      conclusion: row.Conclusion,
+      recommendations: JSON.parse(row.RecommendationsJson),
+      matches: matchFn,
+    } as Rule;
+  });
+
+  return cachedRules!;
+}
+
 
 function safeMatches(rule: Rule, facts: Facts): boolean {
   try {
@@ -31,8 +81,9 @@ function num(v: boolean | number | null | undefined): number | null {
  * - favorece el diagnóstico asociado al patrón de síntomas de esa rama,
  * - y penaliza diagnósticos incompatibles con la ruta recorrida.
  */
-export function evaluateFacts(facts: Facts): EvaluatedDiagnosis[] {
-  const matched: Rule[] = rules.filter((r) => safeMatches(r, facts));
+export async function evaluateFacts(facts: Facts): Promise<EvaluatedDiagnosis[]> {
+  const rulesList = await getRulesFromDb();
+  const matched: Rule[] = rulesList.filter((r) => safeMatches(r, facts));
 
   if (matched.length === 0) {
     return [];
