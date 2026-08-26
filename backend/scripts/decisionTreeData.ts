@@ -1,18 +1,4 @@
-import type { Facts } from './types/expertSystem';
-
-export interface DecisionNode {
-  question: string;
-  factKey: keyof Facts;
-  type: 'boolean' | 'temperature';
-  yesNext?: DecisionNode | 'DIAGNOSE';
-  noNext?: DecisionNode | 'DIAGNOSE';
-  threshold?: number;
-  aboveNext?: DecisionNode | 'DIAGNOSE';
-  belowNext?: DecisionNode | 'DIAGNOSE';
-}
-
-
-export const decisionTree: DecisionNode = {
+export const decisionTree: any = {
   question: '¿Cuál es la temperatura del paciente? (°C)',
   factKey: 'fiebreAlta',
   type: 'temperature',
@@ -472,16 +458,3 @@ export const decisionTree: DecisionNode = {
   },
 };
 
-export function getNextNode(
-  currentNode: DecisionNode,
-  answer: boolean | number
-): DecisionNode | 'DIAGNOSE' | null {
-  if (currentNode.type === 'temperature' && typeof answer === 'number') {
-    const threshold = currentNode.threshold ?? 38;
-    return answer >= threshold ? currentNode.aboveNext || null : currentNode.belowNext || null;
-  }
-  if (currentNode.type === 'boolean' && typeof answer === 'boolean') {
-    return answer ? currentNode.yesNext || null : currentNode.noNext || null;
-  }
-  return null;
-}
